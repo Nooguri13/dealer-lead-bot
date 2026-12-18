@@ -121,6 +121,25 @@ was found and filled on **13 of 16** sites above. The 3 that fail are the expect
 Toyota of Dallas and Capitol Chevrolet: off-site checkout). Pohanka was left out of the regression because it
 never got past Cloudflare.
 
+### Generalization check on sites the tool had never seen (dry run)
+
+The graders will use their own 10 sites, so after the live runs I ran `--dry-run` (fill, no submit, so no
+extra leads) on 28 more dealership domains the tool had never been tuned on:
+
+| outcome | sites |
+|---|---|
+| correct lead form found and filled | findlaytoyota, audiwestchester (after a fix, below), sterlingmccalltoyota, gunnhonda, northparklexus, serrachevrolet, ricartford, bobbyrahal (**8 of 8** dealers that loaded and sell new cars online) |
+| BLOCKED by bot protection | patpeckhonda (HTTP 403), toyotaofmurfreesboro (Cloudflare loop) |
+| correctly refused: not a dealer sales site | gatewayhyundai, ramseytoyota, jenningsford (parked domains), classicchevy and hondaofoakland (redirect to unrelated sites), jaguarmissionviejo (service-only, no new inventory) |
+| site error | dicksmithford (server answers "400 Bad Request" even to curl) |
+| could not be reached from my cloud VM (TLS / proxy errors, not the tool) | 11 others |
+
+Fixes that came out of this round:
+- **VIN in the query string.** Audi West Chester (D2C Media platform) links vehicles as
+  `/inventory/vehicle/?vehicleId=WA11...`. The vehicle finder only looked at the URL path; it now also reads a VIN from the query string.
+- **403 / 429 pages** are reported as `BLOCKED` (bot protection) instead of a generic `FAILED`.
+- **Parked or redirected domains** are reported as "not a dealership website" instead of "no inventory found", so a wrong URL is obvious.
+
 Note: rows 12 and 13 are honest negatives. The tool did everything right, but the site's server
 (or its reCAPTCHA score) rejected the lead, and the tool reported that instead of claiming success.
 

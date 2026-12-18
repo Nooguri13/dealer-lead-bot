@@ -204,6 +204,8 @@ async def goto(page: Page, url: str) -> None:
     if resp and resp.status >= 400 and not await is_challenged(page):
         txt = await body_text(page)
         if len(txt) < 400:
+            if resp.status in (403, 429, 503):
+                raise Blocked(f"site refused the browser with HTTP {resp.status} (bot protection)")
             raise RuntimeError(f"HTTP {resp.status} at {url}")
 
 
@@ -428,6 +430,9 @@ async def vdp_links(page: Page, base: str) -> list[str]:
         if not href.startswith("http") or href in seen:
             continue
         path = urlparse(href).path
+        q = urlparse(href).query
+        if q and VIN_RE.search(q) and re.search(r"vin|vehicle|stock|id=", q, re.I):
+            path = path + "/" + VIN_RE.search(q).group(1)      # some platforms carry the VIN in ?vehicleId=
         offsite = not same_site(href, base)
         if offsite and not (VIN_RE.search(path) and re.search(r"new", path, re.I)):
             continue                # dealer groups link to sister-store VDPs; allow only clear new-vehicle VIN pages
@@ -996,6 +1001,13 @@ async def run_site(browser, url: str, args, outroot: Path) -> Result:
         res.step = "homepage"
         await goto(page, url)
         base = page.url                          # follow redirects (http->https, www)
+        if re.search(r"forsale|domain(market|s)?\b|sedo\.com|afternic|dan\.com|parked", host(base)) or \
+                re.search(r"(this )?domain (name )?(is|may be) for sale|buy this domain", (await body_text(page))[:3000], re.I):
+            raise RuntimeError(f"not a dealership website (domain is parked / for sale: {base[:80]})")
+        if not same_site(base, url) and not re.search(r"car|auto|motor|dealer|ford|chevy|toyota|honda|nissan|kia|"
+                                                     r"hyundai|subaru|audi|bmw|lexus|acura|mazda|jeep|dodge|ram|gmc|"
+                                                     r"buick|cadillac|volvo|vw|volkswagen|mercedes|infiniti", host(base)):
+            raise RuntimeError(f"homepage redirected to an unrelated site ({host(base)}), not a dealership")
         await dismiss_overlays(page)
         res.dealer_zip = await find_zip(page)
         await shot(page, res, outdir, "homepage")
