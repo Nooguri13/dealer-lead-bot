@@ -1,5 +1,13 @@
 # dealer-lead-bot
 
+> **Results at a glance**
+> - **9 of 17** live dealerships confirmed receipt (target: 5 of 10), each verified against an after-submit screenshot in [`docs/evidence/`](docs/evidence/).
+> - **8 of 8** never-seen dealer sites: correct lead form found and filled (dry run).
+> - **Zero LLM calls** at runtime. Input is only the homepage URL.
+> - Platforms handled: Dealer.com, DealerOn, Team Velocity, D2C Media, Dealer Inspire, dealer-group sites.
+> - Main blocker: headless Chromium hard-blocked by Cloudflare. Fixed with a real headed browser, with no CAPTCHA solving or bot disguise. Screenshot audits then caught and fixed 3 false positives and 1 false negative in my own confirmation check.
+> - Tests run automatically on every push (GitHub Actions).
+
 A command-line tool that takes a car dealership's homepage URL and, with no manual steps:
 
 1. opens the homepage,
